@@ -293,7 +293,7 @@ tail -f api/storage/logs/laravel.log
 | `Bind for 127.0.0.1:8080 failed: port is already allocated` | 8080 番ポートを別のプロセスが使用しています。`.env` の `NGINX_PORT` を `8090` などに変更して `make up` |
 | `DB_PASSWORD を .env に設定してください` | `.env` がありません。`make env` (または `make init`) を実行 |
 | `make init` が `MySQL に接続できませんでした` で止まる | `make logs s=db` でエラーを確認。初回起動は初期化に 30 秒ほどかかります。パスワードを変更した場合は下記参照 |
-| `.env` の DB パスワードを変えたら接続できない | MySQL のユーザーは **Volume が空の初回起動時にだけ** 作成されます。データを消してよければ `make destroy` → `make init` |
+| `Access denied for user 'newrelic'` (SQLSTATE 1045) / `.env` の DB パスワードを変えたら接続できない | MySQL のユーザーは **Volume が空の初回起動時にだけ** 作成されます。`.env` を削除して `make init` し直した (= パスワードが再生成された) 場合も、古い Volume のパスワードと食い違って発生します。データを消してよければ `make destroy` → `make init` |
 | `Permission denied` (storage / vendor) | `.env` の `USER_ID` / `GROUP_ID` がホストの `id -u` / `id -g` と一致しているか確認し、`make build && make up` |
 | テスト実行時に「テスト用ではない DB に接続しようとした」と出る | `api/phpunit.xml` の `DB_DATABASE` 上書き設定を確認 (`<server>` と `<env>` の両方が必要) |
 | `Unknown database 'newrelic_study_testing'` | `make test-db` を実行 (`make test` でも自動実行されます) |
