@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <!--
+            テストは開発用 DB とは別の「newrelic_study_testing」で実行する。
+            compose.yaml の environment で渡した値は $_SERVER に入り、Laravel は $_ENV より
+            $_SERVER を優先して読むため、<env> だけでなく <server> も force="true" で上書きする。
+            (上書きできていないと RefreshDatabase で開発用 DB のデータが消えてしまう。
+             念のため tests/TestCase.php でも DB 名を確認している)
+        -->
+        <server name="DB_CONNECTION" value="mysql" force="true"/>
+        <env name="DB_CONNECTION" value="mysql" force="true"/>
+        <server name="DB_DATABASE" value="newrelic_study_testing" force="true"/>
+        <env name="DB_DATABASE" value="newrelic_study_testing" force="true"/>
+        <server name="DB_URL" value="" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <!-- Redis もテスト専用の論理 DB (1番) を使う -->
+        <server name="REDIS_DB" value="1" force="true"/>
+        <env name="REDIS_DB" value="1" force="true"/>
+        <!--
+            テスト実行時のログは開発用の storage/logs/laravel.log に混ざらないよう破棄する
+            (ログ出力の検証は Log::spy() で行っている。将来 New Relic へログ転送する際にテストのログが混入しないようにするため)
+        -->
+        <env name="LOG_CHANNEL" value="null" force="true"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="SEED_PRODUCT_COUNT" value="100" force="true"/>
+        <env name="SEED_ORDER_COUNT" value="50" force="true"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>
