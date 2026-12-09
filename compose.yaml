@@ -1,0 +1,94 @@
+# ---------------------------------------------------------------------------
+# New Relic 学習用 EC サイト - Docker Compose
+#
+# 変数はリポジトリ直下の .env から読み込まれる (.env.example をコピーして作成)
+# ---------------------------------------------------------------------------
+name: newrelic-study
+
+services:
+  # Laravel / PHP-FPM
+  app:
+    build:
+      context: ./infra/docker/php
+      args:
+        USER_ID: ${USER_ID:-1000}
+        GROUP_ID: ${GROUP_ID:-1000}
+    volumes:
+      # ソースコードをマウントするので、変更時にイメージの再ビルドは不要
+      - ./api:/var/www/html
+    environment:
+      # DB / Redis の接続情報は .env (リポジトリ直下) で一元管理し、ここで注入する
+      # ※ DB_DATABASE はテスト時に phpunit.xml で *_testing に強制上書きされる
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-newrelic_study}
+      DB_USERNAME: ${DB_USERNAME:-newrelic}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD を .env に設定してください}
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Web サーバー
+  nginx:
+    image: nginx:1.30.8-alpine
+    ports:
+      # ホストへの公開は localhost のみに限定する
+      - "127.0.0.1:${NGINX_PORT:-8080}:80"
+    volumes:
+      - ./infra/docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # 静的ファイル配信用に public ディレクトリだけを読み取り専用でマウント
+      - ./api/public:/var/www/html/public:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # MySQL (LTS)
+  db:
+    image: mysql:9.7.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-newrelic_study}
+      MYSQL_USER: ${DB_USERNAME:-newrelic}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD を .env に設定してください}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD を .env に設定してください}
+      TZ: Asia/Tokyo
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./infra/docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    healthcheck:
+      # 初期化中の一時サーバーは TCP を受け付けないため、-h 127.0.0.1 (TCP) で確認する
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  # Redis
+  redis:
+    image: redis:8.12.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  redis-data:
