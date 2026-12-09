@@ -39,7 +39,11 @@
         <!-- Redis もテスト専用の論理 DB (1番) を使う -->
         <server name="REDIS_DB" value="1" force="true"/>
         <env name="REDIS_DB" value="1" force="true"/>
-        <env name="LOG_STACK" value="single" force="true"/>
+        <!--
+            テスト実行時のログは開発用の storage/logs/laravel.log に混ざらないよう破棄する
+            (ログ出力の検証は Log::spy() で行っている。将来 New Relic へログ転送する際にテストのログが混入しないようにするため)
+        -->
+        <env name="LOG_CHANNEL" value="null" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
